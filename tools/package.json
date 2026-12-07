@@ -1,0 +1,10 @@
+{
+  "name": "port-pilot-tools",
+  "private": true,
+  "scripts": {
+    "icons": "node generate-icons.cjs"
+  },
+  "devDependencies": {
+    "sharp": "0.35.5"
+  }
+}
