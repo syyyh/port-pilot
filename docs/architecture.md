@@ -57,4 +57,4 @@ Startup checks and muted reminders are independent preferences stored together w
 
 Before a release, verify scan concurrency and cleanup, project state, palette persistence, responsive Fluent layouts and the update replacement / rollback flow. Process checks must use owned instances rather than arbitrary system processes.
 
-The public source tree contains the application, build tools and three README screenshots. Local validation fixtures and image baselines are maintained outside the repository. GitHub Actions checks version consistency, runs static analysis, builds Windows and packages the single-file release.
+The public source tree contains the application, build tools and README screenshots. Local validation fixtures and image baselines are maintained outside the repository. GitHub Actions checks version consistency, runs static analysis, builds Windows and packages the single-file release.
