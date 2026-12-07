@@ -8,8 +8,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("PortPilot")]
 [assembly: AssemblyProduct("PortPilot")]
-[assembly: AssemblyVersion("2.3.0.0")]
-[assembly: AssemblyFileVersion("2.3.0.0")]
+[assembly: AssemblyVersion("2.4.0.0")]
+[assembly: AssemblyFileVersion("2.4.0.0")]
 
 internal static class SingleFileLauncher
 {
@@ -31,9 +31,14 @@ internal static class SingleFileLauncher
                 UseShellExecute = false,
                 Arguments = JoinArguments(args),
             };
+            startInfo.EnvironmentVariables["PORTPILOT_LAUNCHER_PATH"] = Assembly.GetExecutingAssembly().Location;
+            startInfo.EnvironmentVariables["PORTPILOT_LAUNCHER_PID"] = Process.GetCurrentProcess().Id.ToString();
+            startInfo.EnvironmentVariables["PORTPILOT_UPDATE_HELPER"] = Path.Combine(destination, "PortPilot.UpdateHelper.exe");
             using (var process = Process.Start(startInfo))
             {
                 if (process == null) throw new InvalidOperationException("PortPilot process did not start.");
+                var ready = Environment.GetEnvironmentVariable("PORTPILOT_UPDATE_READY_FILE");
+                if (!string.IsNullOrEmpty(ready)) File.WriteAllText(ready + ".child", process.Id + "|" + executable);
                 process.WaitForExit();
                 return process.ExitCode;
             }

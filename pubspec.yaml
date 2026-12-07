@@ -1,7 +1,7 @@
 name: port_pilot
 description: Windows 本地开发服务与端口管理工具。
 publish_to: none
-version: 2.3.0+12
+version: 2.4.0+13
 repository: https://github.com/syyyh/port-pilot
 issue_tracker: https://github.com/syyyh/port-pilot/issues
 
@@ -14,10 +14,10 @@ dependencies:
   flutter_riverpod: ^3.4.2
   uuid: ^4.6.0
   fluent_ui: 4.16.1
+  crypto: ^3.0.8
+  pub_semver: ^2.1.5
 
 dev_dependencies:
-  flutter_test:
-    sdk: flutter
   flutter_lints: ^6.0.0
 
 flutter:

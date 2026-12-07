@@ -15,6 +15,9 @@
 | `state/palette_controller.dart` | Five-color parsing, derived themes, serialized persistence and history |
 | `widgets/service_details_transition.dart` | Interruptible details entry / exit |
 | `widgets/window_theme_sync.dart` | Coalesced native theme updates over a method channel |
+| `services/update_service.dart` | HTTPS release metadata, streaming download, byte-count / SHA-256 checks and helper handoff |
+| `state/update_controller.dart` | Single-flight checks, one startup check, download / install states and independent reminder preferences |
+| `tools/UpdateHelper.cs` | Preflight validation, graceful process shutdown, atomic outer-EXE replacement and startup rollback |
 
 ## Scan lifecycle
 
@@ -30,6 +33,7 @@ The Windows runner assigns scan processes to a Job Object with `KILL_ON_JOB_CLOS
 - Details share the service list at content widths of at least 900 logical pixels; narrower widths show a dedicated details view.
 - Service links and wrapped actions share a left edge. Project names, commands and actions share a 32-pixel inset after the folder icon. Action groups use eight-pixel gaps.
 - Settings use single-layer cards, 16-pixel gutters and one to four columns. Card width is capped at 360 logical pixels.
+- Setting labels, switches and update actions share a 36-pixel minimum row height and a common right edge through `SettingRow`; taller text can expand the row.
 - The palette editor uses a 760-pixel column, a fixed back/title button and a vertically centered, scrollable form.
 - Reduced-motion preferences disable the details and palette route transitions.
 
@@ -39,8 +43,18 @@ The native runner retains the standard caption, system menu, drag, resize and wi
 
 `assets/branding/portpilot.svg` is the icon source. Its viewBox matches the colored tile bounds. The PNG and ten-frame ICO are generated from that file; the native runner and C# launcher embed the same ICO. The optional Node tool is only used when regenerating these assets.
 
-## Tests
+## Single-file updates
 
-Keep tests that protect the current application's behavior: scan concurrency and cleanup, firewall parsing, project state, browser URLs, palette persistence and responsive Fluent layouts. UI tests use mock services and never stop arbitrary system processes. Golden images double as README screenshots, avoiding a second image archive.
+The launcher sets `PORTPILOT_LAUNCHER_PATH`, `PORTPILOT_LAUNCHER_PID` and `PORTPILOT_UPDATE_HELPER` for the Flutter child. The updater replaces that outer launcher, never the unpacked Flutter executable. It copies the helper outside the extraction directory before handing over, so the original launcher's cleanup cannot remove a running helper.
 
-Windows font availability affects golden output. The GitHub workflow tests models, services and state and builds the Windows release; full visual tests run in a matching desktop font environment.
+The Dart layer permits only HTTPS GitHub release and asset hosts, rejects non-stable releases and invalid asset metadata, bounds manifest / package sizes, streams bytes to a partial file and verifies the digest before renaming. Checks are triggered once at startup or manually; no updater PowerShell process or periodic timer is used.
+
+The helper independently verifies the candidate hash, file version and original process paths. It prepares the candidate in the target directory before asking the old app to close, waits for both the Flutter app and launcher to exit, then uses Windows file replacement with a backup. New startup writes an atomic readiness marker after the first frame. The helper retains the backup until that marker arrives, or restores the old program if startup fails. A per-target mutex prevents concurrent helper installs. Network / check failures do not replace the running app.
+
+Startup checks and muted reminders are independent preferences stored together with serialized atomic writes. Muting suppresses version notifications while retaining manual operations. Session-only project configuration is explicitly mentioned in the restart confirmation.
+
+## Verification
+
+Before a release, verify scan concurrency and cleanup, project state, palette persistence, responsive Fluent layouts and the update replacement / rollback flow. Process checks must use owned instances rather than arbitrary system processes.
+
+The public source tree contains the application, build tools and three README screenshots. Local validation fixtures and image baselines are maintained outside the repository. GitHub Actions checks version consistency, runs static analysis, builds Windows and packages the single-file release.

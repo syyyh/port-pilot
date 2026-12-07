@@ -3,6 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/app_info.dart';
+import '../state/update_controller.dart';
+import '../widgets/update_settings.dart';
+import '../widgets/setting_row.dart';
 import '../models/port_service.dart';
 import '../state/dashboard_controller.dart';
 import '../state/appearance_controller.dart';
@@ -54,6 +57,14 @@ class FluentDashboard extends ConsumerStatefulWidget {
 class _FluentDashboardState extends ConsumerState<FluentDashboard> {
   final search = TextEditingController();
   bool _paneCollapsed = false;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(updateProvider.notifier).check(automatic: true);
+    });
+  }
+
   DashboardController get controller => ref.read(dashboardProvider.notifier);
 
   @override
@@ -125,6 +136,26 @@ class _FluentDashboardState extends ConsumerState<FluentDashboard> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(dashboardProvider);
+    ref.listen(updateProvider, (previous, next) {
+      if (next.phase == UpdatePhase.available &&
+          previous?.phase != UpdatePhase.available &&
+          !ref.read(updatePreferenceProvider).muteReminders) {
+        displayInfoBar(
+          context,
+          builder: (context, close) => InfoBar(
+            title: Text('发现新版本 v${next.release!.version}'),
+            action: Button(
+              onPressed: () {
+                controller.setSection(DashboardSection.settings);
+                close();
+              },
+              child: const Text('查看更新'),
+            ),
+            onClose: close,
+          ),
+        );
+      }
+    });
     final sections = [
       DashboardSection.overview,
       DashboardSection.all,
@@ -485,6 +516,7 @@ class _FluentDashboardState extends ConsumerState<FluentDashboard> {
             ),
           ],
         ),
+        const SizedBox(height: 12),
         if (state.projects.isEmpty)
           _empty(
             '暂无项目',
@@ -1102,16 +1134,8 @@ class _FluentDashboardState extends ConsumerState<FluentDashboard> {
     ),
   );
 
-  Widget _settingRow(String label, Widget control) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
-    child: Row(
-      children: [
-        Expanded(child: Text(label)),
-        const SizedBox(width: 12),
-        control,
-      ],
-    ),
-  );
+  Widget _settingRow(String label, Widget control) =>
+      SettingRow(label: label, control: control);
 
   Widget _settingsGrid(int columns, List<Widget> children) {
     final groups = switch (columns) {
@@ -1264,6 +1288,7 @@ class _FluentDashboardState extends ConsumerState<FluentDashboard> {
                     child: const Text('GitHub'),
                   ),
                 ),
+                const UpdateSettings(),
               ]),
             ),
           ]),

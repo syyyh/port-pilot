@@ -14,13 +14,13 @@ Windows 本地开发服务管理工具。查看 Node / Python 正在监听的端
 
 本地服务列表直接展示访问地址及常用操作。宽窗口并排显示服务详情，窄窗口切换为详情页。
 
-![本地服务](test/widgets/goldens/fluent_services_1280.png)
+![本地服务](assets/screenshots/services.png)
 
 | 设置与深色模式 | 配色编辑 |
 | --- | --- |
-| ![设置](test/widgets/goldens/fluent_settings_dark.png) | ![配色编辑](test/widgets/goldens/fluent_palette_import.png) |
+| ![设置](assets/screenshots/settings.png) | ![配色编辑](assets/screenshots/palette-editor.png) |
 
-截图使用测试数据；图片同时用于界面回归检查。
+截图使用示例数据。
 
 ## 功能
 
@@ -31,6 +31,7 @@ Windows 本地开发服务管理工具。查看 Node / Python 正在监听的端
 - **局域网访问**：检查防火墙规则，创建或撤销由 PortPilot 管理的规则，并提供局域网地址。
 - **外观**：深色模式、跟随系统、五色配色导入、命名保存和最近 30 组历史配色。配色编辑支持预览及删除历史记录。
 - **桌面适配**：按逻辑尺寸布局，可收缩侧栏；详情和配色编辑带过渡动画，并响应系统减少动画设置。Windows 11 标题栏随主题同步。
+- **应用更新**：启动时检查一次，可手动检查、下载、校验并重启更新。“不再提醒”会关闭新版通知，保留手动检查功能。
 
 ## 使用
 
@@ -47,6 +48,16 @@ Windows 本地开发服务管理工具。查看 Node / Python 正在监听的端
 服务必须监听 `0.0.0.0`、`::` 或实际网卡地址。只监听 `127.0.0.1` / `::1` 时，放行防火墙仍不能让其他设备访问，需要调整服务的启动参数。
 
 PortPilot 创建的规则限定为当前 TCP 端口、**Private 网络**、**LocalSubnet**，写入时由 Windows 请求管理员权限。撤销只删除由 PortPilot 为对应端口创建的规则。停止受保护进程可能需要以同等权限运行 PortPilot。
+
+### 更新软件
+
+在“设置 → 应用”检查版本、查看更新说明，点击“下载更新”后显示进度。下载完成并通过大小与 SHA-256 校验后，点击“重启并更新”。重启会清空本次会话的项目配置。
+
+“启动时检查更新”和“不再提醒”分别保存；开启“不再提醒”后不会弹出新版通知，仍能手动检查。检查采用 HTTPS 请求和超时限制，不调用 PowerShell，不定时轮询。
+
+单文件启动器会传入自身路径，隐藏的 C# 更新助手等待旧程序退出后替换外层 EXE。新版完成首帧启动后才删除备份；替换或启动失败时保留或恢复旧版。普通 Flutter 调试 / 解压目录运行版提供发布页链接进行手动更新。
+
+2.3.0 及更早版本需要先手动下载一次带更新功能的版本。安装目录不可写时，软件会保留当前版本和已下载包，并提示错误。
 
 ### 配色与数据
 
@@ -66,6 +77,8 @@ PortPilot 创建的规则限定为当前 TCP 端口、**Private 网络**、**Loc
 | --- | --- |
 | 深浅模式偏好 | `%LOCALAPPDATA%/PortPilot/appearance.json` |
 | 当前配色与历史 | `%LOCALAPPDATA%/PortPilot/palette.txt`，JSON 格式 |
+| 更新检查及提醒偏好 | `%LOCALAPPDATA%/PortPilot/updates.json` |
+| 更新包与交接记录 | `%LOCALAPPDATA%/PortPilot/updates/` |
 | 项目配置 | 仅内存，退出后清空 |
 | 单文件解压内容 | `%TEMP%/PortPilot-*`，启动器退出时尝试自动清理 |
 
@@ -97,33 +110,36 @@ lib/
   core/         版本与项目链接
   models/       服务与启动项目模型
   pages/        Fluent 界面
-  services/     扫描、进程、浏览器、防火墙
+  services/     扫描、进程、浏览器、防火墙与更新
   state/        应用状态与本机偏好
-  widgets/      详情过渡与原生主题同步
+  widgets/      详情过渡、设置控件与原生主题同步
 windows/        Windows runner 与图标资源
-assets/         Logo 的 SVG 源文件与应用 PNG
-test/           模型、核心行为及界面回归测试
-tools/          单文件打包与图标生成
+assets/         Logo、应用图标与 README 界面图
+tools/          单文件打包、更新助手、版本校验与图标生成
 ```
 
 ### 检查与构建
 
 ```powershell
 flutter analyze
-flutter test
 flutter build windows --release
 powershell -NoProfile -File tools/package-single-file.ps1
 ```
 
 单文件输出为 `dist/PortPilot.exe`。也可运行 `build/windows/x64/runner/Release/port_pilot.exe`，但需同时携带该目录内的 DLL 与 `data`。
 
-UI 基准图在 Windows 上使用 Microsoft YaHei UI 等系统字体生成；不同字体或 Flutter 版本可能产生像素差异。修改界面后先检查渲染结果，再更新基准图：
+GitHub Actions 执行版本一致性校验、静态分析、Windows 构建和单文件打包。
+
+### 发布更新
+
+同时更新 `pubspec.yaml`、`lib/core/app_info.dart` 和 `tools/SingleFileLauncher.cs` 的版本，并在 `CHANGELOG.md` 增加对应版本说明。构建脚本会校验版本一致性。
 
 ```powershell
-flutter test --update-goldens test/widgets/fluent_dashboard_test.dart
+git tag v2.4.0
+git push origin main v2.4.0
 ```
 
-GitHub Actions 执行静态分析、模型 / 服务 / 状态测试和 Windows 构建。界面像素对比在字体一致的 Windows 开发环境中运行。
+替换为本次发布的版本号。版本标签触发 Windows 构建、打包和 Release 上传，附件固定命名为 `PortPilot.exe`。客户端读取 GitHub 最新正式 Release 的版本、附件大小和 SHA-256；不会使用草稿或预发布版本。
 
 ### 重新生成图标
 

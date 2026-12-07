@@ -21,4 +21,4 @@ Thumbs.db
 node_modules/
 .env
 .env.*
-test/**/failures/
+/test/

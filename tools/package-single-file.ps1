@@ -3,6 +3,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+& (Join-Path $PSScriptRoot 'check-version.ps1')
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $releaseDirectory = Join-Path $projectRoot "build\windows\x64\runner\$Configuration"
 $outputDirectory = Join-Path $projectRoot "dist"
@@ -20,6 +21,12 @@ if (-not (Test-Path -LiteralPath $compiler)) {
 }
 
 New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
+$helperOutput = Join-Path $releaseDirectory 'PortPilot.UpdateHelper.exe'
+& $compiler /nologo /target:winexe /optimize+ `
+  /out:$helperOutput `
+  /reference:System.Windows.Forms.dll `
+  (Join-Path $PSScriptRoot 'UpdateHelper.cs')
+if ($LASTEXITCODE -ne 0) { throw 'Update helper compilation failed.' }
 if (Test-Path -LiteralPath $payloadPath) { Remove-Item -LiteralPath $payloadPath -Force }
 Compress-Archive -Path (Join-Path $releaseDirectory "*") -DestinationPath $payloadPath -CompressionLevel Optimal
 
